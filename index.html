@@ -827,7 +827,48 @@ function addRipple(btn){
     setTimeout(()=>span.remove(), 650);
   });
 }
-[yesBtn, noBtn].forEach((b)=>{ magnetize(b); addRipple(b); });
+/* Broma: el botón "Mejor otro día" esquiva el cursor/dedo unas pocas veces
+   antes de dejarse pulsar. El teclado nunca lo activa (accesible: Tab+Enter
+   siempre funciona a la primera), y se desactiva con reduced-motion. */
+function makeDodgy(btn, maxDodges){
+  let dodges = 0;
+  let curX = 0, curY = 0;
+  function applyTransform(duration){
+    btn.style.transition = "transform "+duration+" var(--spring)";
+    btn.style.transform = "translate("+curX+"px,"+curY+"px)";
+  }
+  function dodge(){
+    const parent = btn.parentElement;
+    const pRect = parent.getBoundingClientRect();
+    const bRect = btn.getBoundingClientRect();
+    const margin = 8;
+    const spaceRight = Math.max(0, pRect.right - bRect.right - margin);
+    const spaceLeft = Math.max(0, bRect.left - pRect.left - margin);
+    const spaceDown = 40;
+    const spaceUp = Math.max(0, bRect.top - pRect.top - margin);
+    let dx = (Math.random()*2-1)*70;
+    dx = Math.max(-spaceLeft, Math.min(spaceRight, dx));
+    let dy = (Math.random()*2-1)*35;
+    dy = Math.max(-spaceUp, Math.min(spaceDown, dy));
+    curX += dx; curY += dy;
+    applyTransform(".22s");
+    dodges++;
+  }
+  function settle(){
+    curX = 0; curY = 0;
+    applyTransform(".45s");
+  }
+  if(!prefersReduced){
+    btn.addEventListener("mouseenter", ()=>{ if(dodges < maxDodges) dodge(); });
+    btn.addEventListener("touchstart", (e)=>{
+      if(dodges < maxDodges){ e.preventDefault(); dodge(); }
+    }, { passive:false });
+  }
+  btn.addEventListener("click", ()=>{ if(dodges > 0) settle(); });
+}
+
+magnetize(yesBtn); addRipple(yesBtn);
+addRipple(noBtn); makeDodgy(noBtn, 3);
 
 /* ===================== NOTIFICACIÓN SILENCIOSA (ntfy.sh) ===================== */
 function notifyChoice(said){
